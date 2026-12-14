@@ -107,6 +107,8 @@ describe Authority do
 
   # The same rule as #broken?, worked out in the database, for active authorities only
   describe ".broken and .working" do
+    include ActiveSupport::Testing::TimeHelpers
+
     let(:authority) { create(:authority, morph_name: "planningalerts-scrapers/example") }
 
     def scraped_days_ago(days)
@@ -129,6 +131,25 @@ describe Authority do
     it "is working just inside the default limit" do
       scraped_days_ago(13)
       expect_broken(false)
+    end
+
+    it "is still working at exactly 14 days with the default limit" do
+      freeze_time do
+        scraped_days_ago(14)
+        expect_broken(false)
+        travel 1.second
+        expect_broken(true)
+      end
+    end
+
+    it "is still working at exactly 33 days with a 33-day limit" do
+      authority.update!(broken_after_days: 33)
+      freeze_time do
+        scraped_days_ago(33)
+        expect_broken(false)
+        travel 1.second
+        expect_broken(true)
+      end
     end
 
     it "is working when the newest application is inside a raised limit" do

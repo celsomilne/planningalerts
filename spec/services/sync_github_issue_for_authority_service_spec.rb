@@ -40,6 +40,16 @@ describe SyncGithubIssueForAuthorityService do
       expect(Octokit::Client).to have_received(:new).with(access_token: "ghs_installationtoken")
     end
 
+    it "does not open an issue for a gap longer than 14 days but within the authority's limit" do
+      authority.update!(broken_after_days: 33)
+      create(:geocoded_application, authority:, date_scraped: 3.weeks.ago)
+      allow(octokit).to receive(:create_issue)
+
+      described_class.call(logger:, authority:)
+
+      expect(octokit).not_to have_received(:create_issue)
+    end
+
     context "when in development without github credentials" do
       let(:log) { StringIO.new }
       let(:logger) { Logger.new(log) }
